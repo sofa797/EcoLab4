@@ -1,0 +1,12 @@
+.DS_Store
+*.o
+*.a
+*.so
+*.elf
+*.img
+*.map
+*.list
+*.log
+*.bak
+*.old
+*.tmp
