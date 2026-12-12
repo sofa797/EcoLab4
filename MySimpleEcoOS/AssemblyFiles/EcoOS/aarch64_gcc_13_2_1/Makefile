@@ -53,12 +53,12 @@ OUT_TARGET = EcoOS
 ifeq ($(DEBUG), 1)
 CONFIG_TARGET = DynamicDebug
 CCFLAGS_TARGET = -Wall -g -DECO_DLL
-LDFLAGS_TARGET = 
+LDFLAGS_TARGET =
 ARCH_TARGET = arm64-v8a
 else
 CONFIG_TARGET = DynamicRelease
 CCFLAGS_TARGET = -DECO_DLL
-LDFLAGS_TARGET = 
+LDFLAGS_TARGET =
 ARCH_TARGET = arm64-v8a
 endif
 endif
@@ -66,9 +66,6 @@ endif
 INC = \
 -I ..$(SLASH)..$(SLASH)..$(SLASH)HeaderFiles \
 -I ..$(SLASH)..$(SLASH)..$(SLASH)SharedFiles \
--I ..$(SLASH)..$(SLASH)..$(SLASH)..$(SLASH)Eco.Mutex1Lab$(SLASH)SharedFiles \
--I ..$(SLASH)..$(SLASH)..$(SLASH)..$(SLASH)Eco.Semaphore1Lab$(SLASH)SharedFiles \
--I ..$(SLASH)..$(SLASH)..$(SLASH)..$(SLASH)Eco.TaskScheduler1Lab$(SLASH)SharedFiles \
 -I ..$(SLASH)..$(SLASH)..$(SLASH)..$(SLASH)Eco.MemoryManager1Lab$(SLASH)SharedFiles \
 -I ..$(SLASH)..$(SLASH)..$(SLASH)..$(SLASH)Eco.MemoryManager1Lab$(SLASH)UnitTestFiles$(SLASH)SourceFiles \
 -I $(ECO_FRAMEWORK)$(SLASH)Eco.IPCC.Mailbox1$(SLASH)SharedFiles \
@@ -87,9 +84,6 @@ INC = \
 LIB = \
 -L ..$(SLASH)..$(SLASH)..$(SLASH)BuildFiles$(SLASH)EcoOS$(SLASH)$(ARCH_TARGET)$(SLASH)$(CONFIG_TARGET) \
 -L ..$(SLASH)..$(SLASH)..$(SLASH)BuildFiles$(SLASH)EcoOS$(SLASH)arm64-v8a$(SLASH)StaticRelease \
--L ..$(SLASH)..$(SLASH)..$(SLASH)..$(SLASH)Eco.Mutex1Lab$(SLASH)BuildFiles$(SLASH)EcoOS$(SLASH)arm64-v8a$(SLASH)StaticRelease \
--L ..$(SLASH)..$(SLASH)..$(SLASH)..$(SLASH)Eco.Semaphore1Lab$(SLASH)BuildFiles$(SLASH)EcoOS$(SLASH)arm64-v8a$(SLASH)StaticRelease \
--L ..$(SLASH)..$(SLASH)..$(SLASH)..$(SLASH)Eco.TaskScheduler1Lab$(SLASH)BuildFiles$(SLASH)EcoOS$(SLASH)arm64-v8a$(SLASH)StaticRelease \
 -L ..$(SLASH)..$(SLASH)..$(SLASH)..$(SLASH)Eco.MemoryManager1Lab$(SLASH)BuildFiles$(SLASH)EcoOS$(SLASH)arm64-v8a$(SLASH)StaticRelease \
 -L $(ECO_FRAMEWORK)$(SLASH)Eco.IPCC.Mailbox1$(SLASH)BuildFiles$(SLASH)EcoOS$(SLASH)$(ARCH_TARGET)$(SLASH)StaticRelease \
 -L $(ECO_FRAMEWORK)$(SLASH)Eco.VFB1$(SLASH)BuildFiles$(SLASH)EcoOS$(SLASH)$(ARCH_TARGET)$(SLASH)StaticRelease \
@@ -114,9 +108,9 @@ Pi3-64: IMGFILE = kernel8.img
 Pi3-64: LINKERFILE = startup.ld
 Pi3-64: PISTART = ..$(SLASH)..$(SLASH)..$(SLASH)SourceFiles$(SLASH)entry.S
 
-LDFLAGS = -g -ggdb -nostartfiles -ffreestanding -fno-asynchronous-unwind-tables -fomit-frame-pointer 
+LDFLAGS = -g -ggdb -nostartfiles -ffreestanding -fno-asynchronous-unwind-tables -fomit-frame-pointer
 
-LIBFLAGS=-static $(LIB)  -l00000000000000000000000042757331 -l0000000000000000000000004D656D31 -l939B1DCDB6404F7D9C072291AF252188 -lF10BC39A4F2143CF8A1E104650A2C302 -l902ABA722D34417BB714322CC761620F -l81589BFED0B84B1194524BEE623E1838 -l8DB93F3DF5B947D4A67F7C100B569723 -l2F48BBCBE4884CC08ECFC45990017215 -l0741985B8FD0476C867CAE177CD26E7C
+LIBFLAGS=-static $(LIB)  -l00000000000000000000000042757331 -l0000000000000000000000004D656D31 -l939B1DCDB6404F7D9C072291AF252188 -lF10BC39A4F2143CF8A1E104650A2C302 -l81589BFED0B84B1194524BEE623E1838
 
 LINKERFLAGS= -g -ggdb -fno-builtin
 ASMFLAGS=-nostartfiles -ffreestanding -fno-asynchronous-unwind-tables -fomit-frame-pointer -Wa,-a>list.txt"
@@ -135,7 +129,7 @@ LIST = kernel.list
 # The name of the map file to generate.
 MAP = kernel.map
 
-# The names of all object files that must be generated. Deduced from the 
+# The names of all object files that must be generated. Deduced from the
 # assembly code files in source.
 C_FILES := $(filter-out $(SRC), $(wildcard *.c))
 
@@ -155,7 +149,7 @@ OBJDIR := build
 target = ${OBJDIR}/$(patsubst %.c,%.o,$(notdir ${1}))
 obj.c :=
 define obj
-  $(call target,${1}) : ${1} | 
+  $(call target,${1}) : ${1} |
   obj$(suffix ${1}) += $(call target,${1})
 endef
 
@@ -173,7 +167,7 @@ main.c : ${obj.c}
 #	$(GNU)$(CC) $(CFLAGS) $(LDFLAGS) -S $^ -o $(patsubst %.o,%.s,$(@))
 
 kernel.elf : main.c
-	$(GNU)$(CC) $(CFLAGS) $(LDFLAGS) $(LINKERFLAGS) -Wl,-T,$(LINKERFILE) $(wildcard $(OBJDIR)/*.o)  -o $@ $(SRC) $(PISTART) $(LIBFLAGS) 
+	$(GNU)$(CC) $(CFLAGS) $(LDFLAGS) $(LINKERFLAGS) -Wl,-T,$(LINKERFILE) $(wildcard $(OBJDIR)/*.o)  -o $@ $(SRC) $(PISTART) $(LIBFLAGS)
 
 # Control silent mode  .... we want silent in clean
 .silent:clean

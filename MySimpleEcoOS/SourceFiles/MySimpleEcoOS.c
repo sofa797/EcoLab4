@@ -23,113 +23,23 @@
 #include "IdEcoMemoryManager1.h"
 #include "IdEcoMemoryManager1Lab.h"
 #include "IEcoVirtualMemory1.h"
-#include "IEcoTaskScheduler1.h"
-#include "IdEcoTaskScheduler1Lab.h"
-#include "IdEcoTimer1.h"
-#include "IEcoSystemTimer1.h"
 #include "IdEcoInterfaceBus1.h"
 #include "IdEcoFileSystemManagement1.h"
 #include "IEcoInterfaceBus1MemExt.h"
 #include "IdEcoIPCCMailbox1.h"
 #include "IdEcoVFB1.h"
 #include "IEcoVBIOS1Video.h"
-#include "IdEcoMutex1Lab.h"
-#include "IdEcoSemaphore1Lab.h"
 #include "DefEcoIPCCMailbox1BCM283x.h"
 #include "MemoryManagerUnitTest.h"
 
 /* Начало свободного участка памяти */
 extern char_t __heap_start__;
 
-/* Указатель на интерфейс для работы c мьютекс */
-IEcoMutex1* g_pIMutex = 0;
-/* Указатель на интерфейс для работы c семафор */
-IEcoSemaphore1* g_pISemaphore = 0;
-
 /* Указатель на интерфейсы */
 IEcoVBIOS1Video* g_pIVideo = 0;
-IEcoSystemTimer1* g_pISysTimer = 0;
 IEcoIPCCMailbox1* g_pIMailbox = 0;
 
-char_t g_strTask[2] = {0};
 
-
-void TimerHandler(void) {
-    g_pIMutex->pVTbl->Lock(g_pIMutex);
-    //g_pISemaphore->pVTbl->Wait(g_pISemaphore, 0);
-    if (g_strTask[0] == '\\') {
-        g_strTask[0] = '|';
-    }
-    else if (g_strTask[0] == '|') {
-        g_strTask[0] = '/';
-    }
-    else if (g_strTask[0] == '/') {
-        g_strTask[0] = '-';
-    }
-    else  {
-        g_strTask[0] = '\\';
-    }
-    g_pIMutex->pVTbl->UnLock(g_pIMutex);
-    //g_pISemaphore->pVTbl->Post(g_pISemaphore);
-}
-
-void printProgress() {
-    if (g_strTask[0] == '\\') {
-        g_strTask[0] = '|';
-    }
-    else if (g_strTask[0] == '|') {
-        g_strTask[0] = '/';
-    }
-    else if (g_strTask[0] == '/') {
-        g_strTask[0] = '-';
-    }
-    else  {
-        g_strTask[0] = '\\';
-    }
-    g_pIVideo->pVTbl->WriteString(g_pIVideo, 0, 0, 1, 0, CHARACTER_ATTRIBUTE_FORE_COLOR_WHITTE, g_strTask, 1);
-}
-
-void Task1() {
-    uint64_t currentTime = g_pISysTimer->pVTbl->get_SingleTimerCounter(g_pISysTimer);
-    uint64_t endTime = currentTime +  5000000ul;
-    uint64_t changeTime = currentTime;
-    g_pIVideo->pVTbl->WriteString(g_pIVideo, 0, 0, 0, 0, CHARACTER_ATTRIBUTE_FORE_COLOR_WHITTE, "1", 1);
-    while ( endTime >= currentTime) {
-        if (changeTime >= currentTime) {
-            printProgress();
-            changeTime += 50000ul;
-        }
-        currentTime = g_pISysTimer->pVTbl->get_SingleTimerCounter(g_pISysTimer);
-    }
-}
-
-void Task2() {
-    uint64_t currentTime = g_pISysTimer->pVTbl->get_SingleTimerCounter(g_pISysTimer);
-    uint64_t endTime = currentTime +  5000000ul;
-    uint64_t changeTime = currentTime;
-    g_pIVideo->pVTbl->WriteString(g_pIVideo, 0, 0, 0, 0, CHARACTER_ATTRIBUTE_FORE_COLOR_WHITTE, "2", 1);
-    while ( endTime >= currentTime) {
-        if (changeTime >= currentTime) {
-            printProgress();
-            changeTime += 50000ul;
-        }
-        currentTime = g_pISysTimer->pVTbl->get_SingleTimerCounter(g_pISysTimer);
-    }
-}
-
-void Task3() {
-    uint64_t currentTime = g_pISysTimer->pVTbl->get_SingleTimerCounter(g_pISysTimer);
-    uint64_t endTime = currentTime +  5000000ul;
-    uint64_t changeTime = currentTime;
-    g_pIVideo->pVTbl->WriteString(g_pIVideo, 0, 0, 0, 0, CHARACTER_ATTRIBUTE_FORE_COLOR_WHITTE, "3", 1);
-    while ( endTime >= currentTime) {
-        if (changeTime >= currentTime) {
-            printProgress();
-            changeTime += 50000ul;
-        }
-        currentTime = g_pISysTimer->pVTbl->get_SingleTimerCounter(g_pISysTimer);
-    }
-}
 
 /*
  *
@@ -180,19 +90,10 @@ int16_t EcoMain(IEcoUnknown* pIUnk) {
     IEcoMemoryManager1* pIMemMgr = 0;
     IEcoInterfaceBus1MemExt* pIMemExt = 0;
     IEcoVirtualMemory1* pIVrtMem = 0;
-    /* Указатель на интерфейс для работы с планировщиком */
-    IEcoTaskScheduler1* pIScheduler = 0;
-    IEcoTask1* pITask1 = 0;
-    IEcoTask1* pITask2 = 0;
-    IEcoTask1* pITask3 = 0;
     /* Указатель на интерфейс для работы c буфером кадров видеоустройства */
     IEcoVFB1* pIVFB = 0;
     ECO_VFB_1_SCREEN_MODE xScreenMode = {0};
     IEcoVBIOS1Video* pIVideo = 0;
-    /* Указатель на интерфейс для работы c системным таймером */
-    IEcoSystemTimer1* pISysTimer = 0;
-    /* Указатель на интерфейс для работы c таймером */
-    IEcoTimer1* pITimer = 0;
 
     char_t* strHello = "Hello, World!";
     uint16_t offset = 0;
@@ -270,22 +171,6 @@ int16_t EcoMain(IEcoUnknown* pIUnk) {
         result = pIVrtMem->pVTbl->Init(pIVrtMem);
         /* TO DO */
     }
-    /* Регистрация статического компонента для работы с планировщиком */
-    result = pIBus->pVTbl->RegisterComponent(pIBus, &CID_EcoTaskScheduler1Lab, (IEcoUnknown*)GetIEcoComponentFactoryPtr_902ABA722D34417BB714322CC761620F);
-    /* Проверка */
-    if (result != 0) {
-        /* Освобождение в случае ошибки */
-        goto Release;
-    }
-
-    /* Регистрация статического компонента для работы с таймером */
-    result = pIBus->pVTbl->RegisterComponent(pIBus, &CID_EcoTimer1, (IEcoUnknown*)GetIEcoComponentFactoryPtr_8DB93F3DF5B947D4A67F7C100B569723);
-    /* Проверка */
-    if (result != 0) {
-        /* Освобождение в случае ошибки */
-        goto Release;
-    }
-
     /* Регистрация статического компонента для работы с VBF */
     result = pIBus->pVTbl->RegisterComponent(pIBus, &CID_EcoVFB1, (IEcoUnknown*)GetIEcoComponentFactoryPtr_939B1DCDB6404F7D9C072291AF252188);
     /* Проверка */
@@ -294,63 +179,6 @@ int16_t EcoMain(IEcoUnknown* pIUnk) {
         goto Release;
     }
 
-    /* Регистрация статического компонента для работы с мьютекс */
-    result = pIBus->pVTbl->RegisterComponent(pIBus, &CID_EcoMutex1Lab, (IEcoUnknown*)GetIEcoComponentFactoryPtr_2F48BBCBE4884CC08ECFC45990017215);
-    /* Проверка */
-    if (result != 0) {
-        /* Освобождение в случае ошибки */
-        goto Release;
-    }
-
-    /* Регистрация статического компонента для работы с семафор */
-    result = pIBus->pVTbl->RegisterComponent(pIBus, &CID_EcoSemaphore1Lab, (IEcoUnknown*)GetIEcoComponentFactoryPtr_0741985B8FD0476C867CAE177CD26E7C);
-    /* Проверка */
-    if (result != 0) {
-        /* Освобождение в случае ошибки */
-        goto Release;
-    }
-
-    /* Получение интерфейса для работы с планировщиком */
-    result = pIBus->pVTbl->QueryComponent(pIBus, &CID_EcoTaskScheduler1Lab, 0, &IID_IEcoTaskScheduler1, (void**) &pIScheduler);
-    /* Проверка */
-    if (result != 0 || pIScheduler == 0) {
-        /* Освобождение в случае ошибки */
-        goto Release;
-    }
-
-    /* Инициализация */
-    pIScheduler->pVTbl->InitWith(pIScheduler, pIBus, &__heap_start__+0x090000, 0x080000);
-
-    /* Создание статических задач */
-    pIScheduler->pVTbl->NewTask(pIScheduler, Task1, 0, 0x100, &pITask1);
-    pIScheduler->pVTbl->NewTask(pIScheduler, Task2, 0, 0x100, &pITask2);
-    pIScheduler->pVTbl->NewTask(pIScheduler, Task3, 0, 0x100, &pITask3);
-
-    /* Получение интерфейса для работы с мьютекс */
-    result = pIBus->pVTbl->QueryComponent(pIBus, &CID_EcoMutex1Lab, 0, &IID_IEcoMutex1, (void**) &g_pIMutex);
-    /* Проверка */
-    if (result != 0 || g_pIMutex == 0) {
-        /* Освобождение в случае ошибки */
-        goto Release;
-    }
-
-    /* Получение интерфейса для работы с семафор */
-    result = pIBus->pVTbl->QueryComponent(pIBus, &CID_EcoSemaphore1Lab, 0, &IID_IEcoSemaphore1, (void**) &g_pISemaphore);
-    /* Проверка */
-    if (result != 0 || g_pISemaphore == 0) {
-        /* Освобождение в случае ошибки */
-        goto Release;
-    }
-
-    /* Получение интерфейса для работы с системным таймером */
-    result = pIBus->pVTbl->QueryComponent(pIBus, &CID_EcoTimer1, 0, &IID_IEcoSystemTimer1, (void**) &pISysTimer);
-    /* Проверка */
-    if (result != 0 || pISysTimer == 0) {
-        /* Освобождение в случае ошибки */
-        goto Release;
-    }
-    g_pISysTimer = pISysTimer;
-
     /* Получение интерфейса для работы с почтовым ящиком прошивки */
     result = pIBus->pVTbl->QueryComponent(pIBus, &CID_EcoIPCCMailbox1, 0, &IID_IEcoIPCCMailbox1, (void**) &g_pIMailbox);
     /* Проверка */
@@ -358,18 +186,6 @@ int16_t EcoMain(IEcoUnknown* pIUnk) {
         /* Освобождение в случае ошибки */
         goto Release;
     }
-
-    /* Установка обработчика прерывания программируемого таймера */
-    result = pISysTimer->pVTbl->QueryInterface(pISysTimer, &IID_IEcoTimer1, (void**)&pITimer);
-    /* Проверка */
-    if (result != 0 || pITimer == 0) {
-        /* Освобождение в случае ошибки */
-        goto Release;
-    }
-
-    pITimer->pVTbl->set_Interval(pITimer, 100000);
-    pITimer->pVTbl->set_IrqHandler(pITimer, TimerHandler);
-    pITimer->pVTbl->Start(pITimer);
 
     /* Получение интерфейса для работы с видео сервисами VBF */
     result = pIBus->pVTbl->QueryComponent(pIBus, &CID_EcoVFB1, 0, &IID_IEcoVFB1, (void**) &pIVFB);
@@ -454,8 +270,6 @@ int16_t EcoMain(IEcoUnknown* pIUnk) {
     result = pIVFB->pVTbl->get_Mode(pIVFB, &xScreenMode);
     pIVFB->pVTbl->Create(pIVFB, 0, 0, xScreenMode.Width, xScreenMode.Height);
 
-    g_pIVideo = pIVideo;
-    pIScheduler->pVTbl->Start(pIScheduler);
 
     while(1) {
         asm volatile ("NOP\n\t" ::: "memory");
@@ -490,4 +304,3 @@ Release:
 
     return result;
 }
-
