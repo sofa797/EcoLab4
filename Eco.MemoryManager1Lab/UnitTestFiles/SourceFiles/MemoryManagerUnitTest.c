@@ -124,8 +124,7 @@ int16_t RunMemoryManagerUnitTests(IEcoMemoryAllocator1* pIMem, IEcoMemoryManager
     else {
         testSize = pIMem->pVTbl->RetrieveSize(pIMem, pTest1);
         if (testSize != 104 ||
-            !pIMemMgr->pVTbl->get_UsedBlocks(pIMemMgr, usedBlocks, &usedBlockCount) ||
-            usedBlockCount != 2 ||
+            !pIMemMgr->pVTbl->get_UsedBlocks(pIMemMgr, usedBlocks, &usedBlockCount) || usedBlockCount != 2 ||
             ((((uint64_t)usedBlocks[0].highAddr << 32) | usedBlocks[0].lowAddr) != (uint64_t)pTest1) ||
             ((((uint64_t)usedBlocks[1].highAddr << 32) | usedBlocks[1].lowAddr) != (uint64_t)pTest2) ||
             usedBlocks[0].size != 104 ||
@@ -134,8 +133,7 @@ int16_t RunMemoryManagerUnitTests(IEcoMemoryAllocator1* pIMem, IEcoMemoryManager
         }
         /* Проверка недостаточной вместимости массива */
         usedBlockCount = 1;
-        if (pIMemMgr->pVTbl->get_UsedBlocks(pIMemMgr, usedBlocks, &usedBlockCount) != 0 ||
-            usedBlockCount != 2) {
+        if (pIMemMgr->pVTbl->get_UsedBlocks(pIMemMgr, usedBlocks, &usedBlockCount) != 0 || usedBlockCount != 2) {
             MM_FAIL(results, test1Result);
         }
         usedBlockCount = 2;
@@ -204,8 +202,7 @@ int16_t RunMemoryManagerUnitTests(IEcoMemoryAllocator1* pIMem, IEcoMemoryManager
         FillPattern(pTest1, 100, 3);
         pReallocTest = pIMem->pVTbl->Realloc(pIMem, pTest1, 200);
         if (pReallocTest == 0 ||
-            pReallocTest != pTest1 ||                                   /* указатель не должен измениться */
-            !CheckPattern(pReallocTest, 100, 3) ||
+            pReallocTest != pTest1 || !CheckPattern(pReallocTest, 100, 3) ||
             pIMem->pVTbl->RetrieveSize(pIMem, pReallocTest) < 200) {
             MM_FAIL(results, test4Result);
         }
@@ -224,9 +221,9 @@ int16_t RunMemoryManagerUnitTests(IEcoMemoryAllocator1* pIMem, IEcoMemoryManager
         FillPattern(pTest1, 64, 10);
         pReallocTest = pIMem->pVTbl->Realloc(pIMem, pTest1, 256);
         if (pReallocTest == 0 ||
-            pReallocTest == pTest1 ||                                   /* блок обязан переехать */
+            pReallocTest == pTest1 ||
             pIMem->pVTbl->RetrieveSize(pIMem, pReallocTest) < 256 ||
-            !CheckPattern(pReallocTest, 64, 10)) {                      /* все 64 байта сохранены */
+            !CheckPattern(pReallocTest, 64, 10)) {
             MM_FAIL(results, test4Result);
         }
         if (pReallocTest != 0) { pIMem->pVTbl->Free(pIMem, pReallocTest); }
@@ -280,7 +277,7 @@ int16_t RunMemoryManagerUnitTests(IEcoMemoryAllocator1* pIMem, IEcoMemoryManager
     }
 
 
-    /* Тест 6: сценарий со слайдов 12-21 лекции 10 (p1...p5) */
+    /* Тест 6: сценарий проверки объединения свободных блоков */
     pS1 = pIMem->pVTbl->Alloc(pIMem, 30);
     pS2 = pIMem->pVTbl->Alloc(pIMem, 10);
     pS3 = pIMem->pVTbl->Alloc(pIMem, 40);
@@ -290,13 +287,11 @@ int16_t RunMemoryManagerUnitTests(IEcoMemoryAllocator1* pIMem, IEcoMemoryManager
     }
     pIMem->pVTbl->Free(pIMem, pS2);
     pS4 = pIMem->pVTbl->Alloc(pIMem, 60);
-    /* p4 не помещается в дырку p2 и должен лечь после p3 */
     if (pS4 == 0 || (uint64_t)pS4 < (uint64_t)pS3) {
         MM_FAIL(results, test6Result);
     }
-    pIMem->pVTbl->Free(pIMem, pS3);              /* сливается с дыркой p2 слева */
+    pIMem->pVTbl->Free(pIMem, pS3);
     pS5 = pIMem->pVTbl->Alloc(pIMem, 20);
-    /* p5 занимает слитую дырку на месте p2 (слайд 18) */
     if (pS5 != pS2) {
         MM_FAIL(results, test6Result);
     }
@@ -310,7 +305,7 @@ int16_t RunMemoryManagerUnitTests(IEcoMemoryAllocator1* pIMem, IEcoMemoryManager
 
     /* Тест 7: деление блока и отдача блока целиком */
     pTest1 = pIMem->pVTbl->Alloc(pIMem, 100);
-    pTest2 = pIMem->pVTbl->Alloc(pIMem, 8);      /* ограничитель справа */
+    pTest2 = pIMem->pVTbl->Alloc(pIMem, 8);
     if (pTest1 == 0 || pTest2 == 0) {
         MM_FAIL(results, test7Result);
         if (pTest1 != 0) { pIMem->pVTbl->Free(pIMem, pTest1); }
