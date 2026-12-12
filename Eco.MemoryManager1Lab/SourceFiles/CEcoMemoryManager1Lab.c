@@ -25,12 +25,8 @@
 #include "CEcoMemoryAllocator1Lab.h"
 #include "CEcoVirtualMemory1Lab.h"
 
-/* Выравнивание блоков памяти по 8 байт */
 #define ECO_MEMORY_ALIGNMENT 8U
-
 #define ECO_ALIGN_UP(value) (((value) + ECO_MEMORY_ALIGNMENT - 1U) & ~((uint64_t)ECO_MEMORY_ALIGNMENT - 1U))
-
-/* Выделяем память под один экземпляр */
 CEcoMemoryManager1Lab_623E1838 g_xCEcoMemoryManager1Lab_623E1838 = {0};
 
 /*
@@ -46,13 +42,9 @@ CEcoMemoryManager1Lab_623E1838 g_xCEcoMemoryManager1Lab_623E1838 = {0};
  */
 static int16_t ECOCALLMETHOD CEcoMemoryManager1Lab_623E1838_QueryInterface(/* in */ IEcoMemoryManager1Ptr_t me, /* in */ const UGUID* riid, /* out */ voidptr_t* ppv) {
     CEcoMemoryManager1Lab_623E1838* pCMe = (CEcoMemoryManager1Lab_623E1838*)me;
-
-    /* Проверка указателей */
     if (me == 0 || ppv == 0) {
         return ERR_ECO_POINTER;
     }
-
-    /* Проверка и получение запрошенного интерфейса */
     if ( IsEqualUGUID(riid, &IID_IEcoMemoryManager1) ) {
         *ppv = &pCMe->m_pVTblIMgr;
         pCMe->m_pVTblIMgr->AddRef((IEcoMemoryManager1*)pCMe);
@@ -89,12 +81,9 @@ static int16_t ECOCALLMETHOD CEcoMemoryManager1Lab_623E1838_QueryInterface(/* in
  */
 static uint32_t ECOCALLMETHOD CEcoMemoryManager1Lab_623E1838_AddRef(/* in */ IEcoMemoryManager1Ptr_t me) {
     CEcoMemoryManager1Lab_623E1838* pCMe = (CEcoMemoryManager1Lab_623E1838*)me;
-
-    /* Проверка указателя */
     if (me == 0 ) {
         return -1;
     }
-
     return atomicincrement_int32_t(&pCMe->m_cRef);
 }
 
@@ -111,16 +100,10 @@ static uint32_t ECOCALLMETHOD CEcoMemoryManager1Lab_623E1838_AddRef(/* in */ IEc
  */
 static uint32_t ECOCALLMETHOD CEcoMemoryManager1Lab_623E1838_Release(/* in */ IEcoMemoryManager1Ptr_t me) {
     CEcoMemoryManager1Lab_623E1838* pCMe = (CEcoMemoryManager1Lab_623E1838*)me;
-
-    /* Проверка указателя */
     if (me == 0 ) {
         return -1;
     }
-
-    /* Уменьшение счетчика ссылок на компонент */
     atomicdecrement_int32_t(&pCMe->m_cRef);
-
-    /* В случае обнуления счетчика, освобождение данных экземпляра */
     if ( pCMe->m_cRef == 0 ) {
         deleteCEcoMemoryManager1Lab_623E1838((IEcoMemoryManager1*)pCMe);
         return 0;
@@ -140,49 +123,32 @@ static uint32_t ECOCALLMETHOD CEcoMemoryManager1Lab_623E1838_Release(/* in */ IE
  *
  */
 
-static int16_t ECOCALLMETHOD CEcoMemoryManager1Lab_623E1838_Init(
-    IEcoMemoryManager1Ptr_t me,
-    voidptr_t startAddress,
-    uint32_t size
-) {
-    CEcoMemoryManager1Lab_623E1838* pCMe =
-        (CEcoMemoryManager1Lab_623E1838*)me;
-
+static int16_t ECOCALLMETHOD CEcoMemoryManager1Lab_623E1838_Init(IEcoMemoryManager1Ptr_t me, voidptr_t startAddress, uint32_t size) {
+    CEcoMemoryManager1Lab_623E1838* pCMe = (CEcoMemoryManager1Lab_623E1838*)me;
     uint64_t start;
     uint64_t end;
     uint64_t alignedStart;
     uint64_t alignedEnd;
     uint32_t usableSize;
     CEcoMemoryFreeTag* firstBlock;
-
-    /* Проверка входных параметров */
     if (me == 0 || startAddress == 0 || size == 0) {
         return -1;
     }
-
-    /* Выравнивание начала и конца области по 8 байт */
     start = (uint64_t)startAddress;
     end = start + size;
-
     if (end < start) {
         return -1;
     }
-
     alignedStart = ECO_ALIGN_UP(start);
     alignedEnd = end & ~((uint64_t)ECO_MEMORY_ALIGNMENT - 1U);
-
     if (alignedEnd <= alignedStart) {
         return -1;
     }
-
     usableSize = (uint32_t)(alignedEnd - alignedStart);
-
-    /* Проверка минимального размера для свободного блока */
     if (usableSize < ECO_ALIGN_UP(sizeof(CEcoMemoryFreeTag) + 8U)) {
         return -1;
     }
 
-    /* Создание первого свободного блока */
     firstBlock = (CEcoMemoryFreeTag*)alignedStart;
     firstBlock->previous = 0;
     firstBlock->next = 0;
@@ -190,18 +156,19 @@ static int16_t ECOCALLMETHOD CEcoMemoryManager1Lab_623E1838_Init(
     firstBlock->freeprevious = 0;
     firstBlock->freenext = 0;
 
-    /* Сохранение границ кучи */
     pCMe->m_pHeapStart = (char_t*)alignedStart;
     pCMe->m_pHeapBreak = (char_t*)alignedEnd;
     pCMe->m_pHeapEnd = (char_t*)alignedEnd;
-
     /* Начальное состояние менеджера */
     pCMe->m_iHeapSize = usableSize;
     pCMe->m_iAllocSize = 0;
     pCMe->m_iBlockNum = 0;
     pCMe->m_pFreeList = firstBlock;
-
     return 0;
+}
+
+static uint64_t BlockSize(CEcoMemoryManager1Lab_623E1838* pCMe, CEcoMemoryBlockTag* block) {
+    return (block->next ? (uint64_t)block->next : (uint64_t)pCMe->m_pHeapEnd) - (uint64_t)block;
 }
 
 /*
@@ -211,56 +178,23 @@ static int16_t ECOCALLMETHOD CEcoMemoryManager1Lab_623E1838_Init(
  * </сводка>
  *
  * <описание>
- *   Функция
+ *   Обходит все блоки кучи и считает свободный объём.
  * </описание>
  *
  */
-
 static bool_t ECOCALLMETHOD CEcoMemoryManager1Lab_623E1838_get_Status(IEcoMemoryManager1Ptr_t me, ECOMEMORYMANAGER1STATUS* status) {
     CEcoMemoryManager1Lab_623E1838* pCMe = (CEcoMemoryManager1Lab_623E1838*)me;
     CEcoMemoryBlockTag* block;
-    CEcoMemoryBlockRef nextBlock;
-    uint64_t blockAddress;
-    uint64_t blockEnd;
-    uint64_t blockSize;
-    uint64_t freeSize = 0;
-    if (me == 0 || status == 0)
-        return 0;
-    if (pCMe->m_pHeapStart == 0 || pCMe->m_pHeapEnd == 0)
-        return 0;
-    block = (CEcoMemoryBlockTag*)pCMe->m_pHeapStart;
-    if (block->previous != 0)
-        return 0;
-    while (block != 0) {
-        blockAddress = (uint64_t)block;
-        if (blockAddress < (uint64_t)pCMe->m_pHeapStart || blockAddress >= (uint64_t)pCMe->m_pHeapEnd)
-            return 0;
-        nextBlock = block->next;
-        if (nextBlock != 0) {
-            blockEnd = (uint64_t)nextBlock;
-            if (blockEnd <= blockAddress || blockEnd > (uint64_t)pCMe->m_pHeapEnd || nextBlock->previous != block)
-                return 0;
-        }
-        else {
-            blockEnd = (uint64_t)pCMe->m_pHeapEnd;
-        }
-        blockSize = blockEnd - blockAddress;
-        if (blockSize < sizeof(CEcoMemoryBlockTag))
-            return 0;
-        if (block->status == ECO_MEMORY_BLOCK_FREE) {
-            if (blockSize < sizeof(CEcoMemoryFreeTag))
-                return 0;
-            freeSize += blockSize - sizeof(CEcoMemoryBlockTag);
-        }
-        else if (block->status != ECO_MEMORY_BLOCK_USED) {
-            return 0;
-        }
-        block = nextBlock;
+    uint32_t freeSize = 0;
+    if (status == 0 || pCMe->m_pHeapStart == 0) return 0;
+    for (block = (CEcoMemoryBlockTag*)pCMe->m_pHeapStart; block; block = block->next) {
+        if (block->status == ECO_MEMORY_BLOCK_FREE)
+            freeSize += (uint32_t)(BlockSize(pCMe, block) - sizeof(CEcoMemoryBlockTag));
     }
     status->lowAddr = (uint32_t)(uint64_t)pCMe->m_pHeapStart;
     status->highAddr = (uint32_t)((uint64_t)pCMe->m_pHeapStart >> 32);
     status->totalSize = pCMe->m_iHeapSize;
-    status->freeSize = (uint32_t)freeSize;
+    status->freeSize = freeSize;
     status->usedBlocks = pCMe->m_iBlockNum;
     return 1;
 }
@@ -272,60 +206,28 @@ static bool_t ECOCALLMETHOD CEcoMemoryManager1Lab_623E1838_get_Status(IEcoMemory
  * </сводка>
  *
  * <описание>
- *   Функция
+ *   Записывает занятые блоки в массив blocks (на входе *sizeInBlocks - его
+ *   вместимость, на выходе - число занятых блоков).
  * </описание>
  *
  */
-
 static bool_t ECOCALLMETHOD CEcoMemoryManager1Lab_623E1838_get_UsedBlocks(IEcoMemoryManager1Ptr_t me, ECOMEMORYMANAGER1BLOCK* blocks, uint32_t* sizeInBlocks) {
     CEcoMemoryManager1Lab_623E1838* pCMe = (CEcoMemoryManager1Lab_623E1838*)me;
     CEcoMemoryBlockTag* block;
-    CEcoMemoryBlockRef nextBlock;
-    uint32_t count = 0;
     uint32_t capacity;
-    uint64_t address;
-    uint64_t blockAddress;
-    uint64_t blockEnd;
-    uint64_t blockSize;
-    if (me == 0 || sizeInBlocks == 0)
-        return 0;
-    if (pCMe->m_pHeapStart == 0 ||
-        pCMe->m_pHeapEnd == 0)
-        return 0;
+    uint32_t count = 0;
+    uint64_t data;
+    if (sizeInBlocks == 0 || pCMe->m_pHeapStart == 0) return 0;
     capacity = *sizeInBlocks;
-    *sizeInBlocks = 0;
-    block = (CEcoMemoryBlockTag*)pCMe->m_pHeapStart;
-    if (block->previous != 0)
-        return 0;
-    while (block != 0) {
-        blockAddress = (uint64_t)block;
-        if (blockAddress < (uint64_t)pCMe->m_pHeapStart || blockAddress >= (uint64_t)pCMe->m_pHeapEnd)
-            return 0;
-        nextBlock = block->next;
-        if (nextBlock != 0) {
-            blockEnd = (uint64_t)nextBlock;
-            if (blockEnd <= blockAddress || blockEnd > (uint64_t)pCMe->m_pHeapEnd || nextBlock->previous != block)
-                return 0;
+    for (block = (CEcoMemoryBlockTag*)pCMe->m_pHeapStart; block; block = block->next) {
+        if (block->status != ECO_MEMORY_BLOCK_USED) continue;
+        if (blocks && count < capacity) {
+            data = (uint64_t)block + sizeof(CEcoMemoryBlockTag);
+            blocks[count].lowAddr = (uint32_t)data;
+            blocks[count].highAddr = (uint32_t)(data >> 32);
+            blocks[count].size = (uint32_t)(BlockSize(pCMe, block) - sizeof(CEcoMemoryBlockTag));
         }
-        else {
-            blockEnd = (uint64_t)pCMe->m_pHeapEnd;
-        }
-        blockSize = blockEnd - blockAddress;
-        if (blockSize < sizeof(CEcoMemoryBlockTag))
-            return 0;
-        if (block->status == ECO_MEMORY_BLOCK_USED) {
-            if (blocks != 0 && count < capacity) {
-                address = blockAddress + sizeof(CEcoMemoryBlockTag);
-                blocks[count].lowAddr = (uint32_t)address;
-                blocks[count].highAddr = (uint32_t)(address >> 32);
-                blocks[count].size = (uint32_t)(blockSize - sizeof(CEcoMemoryBlockTag));
-            }
-            count++;
-        }
-        else if (block->status != ECO_MEMORY_BLOCK_FREE) {
-            return 0;
-        }
-        block = nextBlock;
+        count++;
     }
     *sizeInBlocks = count;
     return (blocks == 0 || capacity >= count) ? 1 : 0;
@@ -344,19 +246,12 @@ static bool_t ECOCALLMETHOD CEcoMemoryManager1Lab_623E1838_get_UsedBlocks(IEcoMe
  *
  */
 int16_t ECOCALLMETHOD initCEcoMemoryManager1Lab_623E1838(/*in*/ IEcoMemoryManager1Ptr_t me, /* in */ IEcoUnknownPtr_t pIUnkSystem) {
-    /*CEcoMemoryManager1Lab_623E1838* pCMe = (CEcoMemoryManager1Lab_623E1838*)me;*/
-
-    /* Проверка указателей */
     if (me == 0 ) {
         return -1;
     }
-
-    /* Инициализация данных */
-
     return 0;
 }
 
-/* Create Virtual Table */
 IEcoMemoryManager1VTbl g_x00000000000000000000B00000000101VTbl_623E1838 = {
     CEcoMemoryManager1Lab_623E1838_QueryInterface,
     CEcoMemoryManager1Lab_623E1838_AddRef,
@@ -366,7 +261,6 @@ IEcoMemoryManager1VTbl g_x00000000000000000000B00000000101VTbl_623E1838 = {
     CEcoMemoryManager1Lab_623E1838_get_UsedBlocks
 };
 
-/* Create Virtual Table */
 IEcoMemoryAllocator1VTbl g_x00000000000000000000B00000000102VTbl_623E1838 = {
     CEcoMemoryAllocator1Lab_623E1838_QueryInterface,
     CEcoMemoryAllocator1Lab_623E1838_AddRef,
@@ -380,7 +274,6 @@ IEcoMemoryAllocator1VTbl g_x00000000000000000000B00000000102VTbl_623E1838 = {
     CEcoMemoryAllocator1Lab_623E1838_RetrieveSize
 };
 
-/* Create Virtual Table */
 IEcoVirtualMemory1VTbl g_x00000000000000000000B00000000103VTbl_623E1838 = {
     CEcoVirtualMemory1Lab_623E1838_QueryInterface,
     CEcoVirtualMemory1Lab_623E1838_AddRef,
@@ -405,33 +298,17 @@ int16_t ECOCALLMETHOD createCEcoMemoryManager1Lab_623E1838(/* in */ IEcoUnknownP
     CEcoMemoryManager1Lab_623E1838* pCMe = 0;
     int16_t result = -1;
     IEcoInterfaceBus1* pIBus = 0;
-
-    /* Проверка указателей */
     if (ppIMemMgr == 0) {
         return result;
     }
-
-    /* Получение указателя на структуру компонента управления памятью расположенной в области инициализированных данных */
     pCMe = &g_xCEcoMemoryManager1Lab_623E1838;
-
-    /* Проверка счетчика ссылок на компонент */
     if (pCMe->m_cRef == 0 ) {
-        /* Установка счетчика ссылок на компонент */
         pCMe->m_cRef = 1;
-
-        /* Сохранение указателя на системный интерфейс */
         pCMe->m_pISys = (IEcoSystem1*)pIUnkSystem;
-
-        /* Создание таблицы функций интерфейса IEcoMemoryManager1 */
         pCMe->m_pVTblIMgr = &g_x00000000000000000000B00000000101VTbl_623E1838;
-
-        /* Создание таблицы функций интерфейса IEcoMemoryAllocator1 */
         pCMe->m_pVTblIMem = &g_x00000000000000000000B00000000102VTbl_623E1838;
-
-        /* Создание таблицы функций интерфейса IEcoMemoryAllocator1 */
         pCMe->m_pVTblIVirtual = &g_x00000000000000000000B00000000103VTbl_623E1838;
 
-        /* Инициализация данных */
         pCMe->m_iBlockNum = 0;
         pCMe->m_iHeapSize = 0;
         pCMe->m_iAllocSize = 0;
@@ -441,15 +318,12 @@ int16_t ECOCALLMETHOD createCEcoMemoryManager1Lab_623E1838(/* in */ IEcoUnknownP
         pCMe->m_pFreeList = 0;
         pCMe->m_mutex = 0;
 
-        /* Получение интерфейса управления памятью */
         pCMe->m_pIMemMgr= 0;
         pCMe->m_pISys->pVTbl->QueryInterface(pCMe->m_pISys, &IID_IEcoInterfaceBus1, (voidptr_t)&pIBus);
         result = pIBus->pVTbl->QueryComponent(pIBus, &CID_EcoMemoryManager1, 0, &IID_IEcoMemoryManager1, (void**) &pCMe->m_pIMemMgr);
         if (result != 0 || pCMe->m_pIMemMgr == 0) {
-            /* Возврат в случае ошибки */
             return result;
         }
-        /* Получение интерфейса для работы с прошивкой */
 #ifdef ECO_BCM283X
         pCMe->m_pIProperty = 0;
         result = pIBus->pVTbl->QueryComponent(pIBus, &CID_EcoIPCCMailbox1, 0, &IID_IEcoIPCCMailbox1, (voidptr_t*) &pCMe->m_pIProperty);
@@ -458,10 +332,7 @@ int16_t ECOCALLMETHOD createCEcoMemoryManager1Lab_623E1838(/* in */ IEcoUnknownP
     else {
         pCMe->m_cRef++;
     }
-
-    /* Возврат указателя на интерфейс */
     *ppIMemMgr = (IEcoMemoryManager1*)pCMe;
-
     return 0;
 }
 
