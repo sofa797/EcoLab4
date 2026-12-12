@@ -70,6 +70,7 @@ INC = \
 -I ..$(SLASH)..$(SLASH)..$(SLASH)..$(SLASH)Eco.Semaphore1Lab$(SLASH)SharedFiles \
 -I ..$(SLASH)..$(SLASH)..$(SLASH)..$(SLASH)Eco.TaskScheduler1Lab$(SLASH)SharedFiles \
 -I ..$(SLASH)..$(SLASH)..$(SLASH)..$(SLASH)Eco.MemoryManager1Lab$(SLASH)SharedFiles \
+-I ..$(SLASH)..$(SLASH)..$(SLASH)..$(SLASH)Eco.MemoryManager1Lab$(SLASH)UnitTestFiles$(SLASH)SourceFiles \
 -I $(ECO_FRAMEWORK)$(SLASH)Eco.IPCC.Mailbox1$(SLASH)SharedFiles \
 -I $(ECO_FRAMEWORK)$(SLASH)Eco.VBIOS1$(SLASH)SharedFiles \
 -I $(ECO_FRAMEWORK)$(SLASH)Eco.VFB1$(SLASH)SharedFiles \
@@ -105,7 +106,7 @@ LIB = \
 # source files.
 SRC = \
 ..$(SLASH)..$(SLASH)..$(SLASH)SourceFiles$(SLASH)MySimpleEcoOS.c \
-..$(SLASH)..$(SLASH)..$(SLASH)SourceFiles$(SLASH)MemoryManagerUnitTest.c
+..$(SLASH)..$(SLASH)..$(SLASH)..$(SLASH)Eco.MemoryManager1Lab$(SLASH)UnitTestFiles$(SLASH)SourceFiles$(SLASH)MemoryManagerUnitTest.c
 
 
 Pi3-64: CFLAGS = $(CCFLAGS_TARGET)  -Wno-missing-braces -march=armv8-a+simd -mtune=cortex-a53  -fno-tree-loop-vectorize -fno-tree-slp-vectorize -fno-builtin -nostdlib -nostartfiles -DECO_OS -DECO_AARCH64 -DECO_BCM283X -DUGUID_UTILITY $(INC)
