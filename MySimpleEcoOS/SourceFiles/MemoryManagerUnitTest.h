@@ -6,7 +6,7 @@
 #include <stdint.h>
 
 typedef struct MemoryManagerTestResults {
-    int16_t allocTestResult;
+    int16_t memorymanagerTestResult;
     int16_t test1Result;
     int16_t test2Result;
     int16_t test3Result;

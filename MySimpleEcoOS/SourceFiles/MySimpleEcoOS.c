@@ -259,7 +259,7 @@ int16_t EcoMain(IEcoUnknown* pIUnk) {
     /* Запуск модульных тестов менеджера памяти */
     result = RunMemoryManagerUnitTests(pIMem, pIMemMgr, &testResults);
     if (result != 0) {
-        testResults.allocTestResult = -1;
+        testResults.memorymanagerTestResult = -1;
     }
     
     
@@ -422,18 +422,18 @@ int16_t EcoMain(IEcoUnknown* pIUnk) {
         pIVideo->pVTbl->WriteString(pIVideo, 0, 0, 4, 14, CHARACTER_ATTRIBUTE_FORE_COLOR_RED, failLineText, failLineLength);
     }
     
-    if (testResults.allocTestResult == 1) {
+    if (testResults.memorymanagerTestResult == 1) {
         pIVideo->pVTbl->WriteString(
             pIVideo, 0, 0, 4, 6,
             CHARACTER_ATTRIBUTE_FORE_COLOR_GREEN,
-            "ALLOC TEST: PASS", 16
+            "MEMORY MANAGER TEST: PASS", 25
         );
     }
     else {
         pIVideo->pVTbl->WriteString(
             pIVideo, 0, 0, 4, 6,
             CHARACTER_ATTRIBUTE_FORE_COLOR_RED,
-            "ALLOC TEST: FAIL", 16
+            "MEMORY MANAGER TEST: FAIL", 25
         );
     }
 

@@ -6,7 +6,7 @@
 
 /* Провал проверки: общий итог, итог конкретного теста и строка ошибки */
 #define MM_FAIL(r, field) \
-    do { (r)->allocTestResult = -1; (r)->field = -1; MM_MARK(r); } while (0)
+    do { (r)->memorymanagerTestResult = -1; (r)->field = -1; MM_MARK(r); } while (0)
 
 /* Куча восстановлена: нет занятых блоков, свободно столько же, сколько в начале */
 static int HeapRestored(IEcoMemoryManager1* pIMemMgr, uint32_t initialFreeSize) {
@@ -92,7 +92,7 @@ int16_t RunMemoryManagerUnitTests(IEcoMemoryAllocator1* pIMem, IEcoMemoryManager
         return -1;
     }
     initialFreeSize = memoryStatus.freeSize;
-    results->allocTestResult = 0;
+    results->memorymanagerTestResult = 0;
     results->test1Result = 1;
     results->test2Result = 1;
     results->test3Result = 1;
@@ -351,7 +351,7 @@ int16_t RunMemoryManagerUnitTests(IEcoMemoryAllocator1* pIMem, IEcoMemoryManager
 
 
     /* Итоговый результат */
-    results->allocTestResult =
+    results->memorymanagerTestResult =
         (basicAllocChecks == 1 &&
          results->test1Result == 1 &&
          results->test2Result == 1 &&
